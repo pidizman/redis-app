@@ -120,7 +120,7 @@ spec:
     spec:
       containers:
         - name: app
-          image: redis-tictactoe:latest
+          image: ghcr.io/pidizman/redis-app:main
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT
@@ -187,7 +187,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: tictactoe.example.com
+    - host: tictactoe.kube.sspu-opava.cz
       http:
         paths:
           - path: /

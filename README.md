@@ -22,8 +22,8 @@ REDIS_HOST=127.0.0.1 npm start
 ## Nasazení v Kubernetes / Rancheru
 
 1. Nahraj projekt do GitHub repozitáře a pushni větev `main` (nebo tag začínající `v`). Workflow `.github/workflows/publish-image.yml` image automaticky sestaví a publikuje do GitHub Container Registry (GHCR). V nastavení repozitáře musí mít GitHub Actions povolené oprávnění zapisovat balíčky; workflow používá automatický `GITHUB_TOKEN`.
-2. Po úspěšném běhu workflow najdeš balíček v GitHubu pod **Packages**. Nastav image jako **public**, aby ho Kubernetes mohl stáhnout bez přihlašovacího secretu. Pokud ho chceš nechat private, nastav v Rancheru `imagePullSecret` s oprávněním číst GHCR.
-3. V `k8s/rancher.yaml` změň `image` aplikačního deploymentu z `redis-tictactoe:latest` na `ghcr.io/OWNER/REPOSITORY:latest` (dosaď vlastní GitHub účet/organizaci a název repozitáře). Změň také heslo v `tictactoe-redis` secretu a nastav doménu hry. YAML obsahuje přihlašovací údaj, před nasazením ho bezpečně ulož.
+2. Po úspěšném běhu workflow najdeš balíček v GitHubu pod **Packages**; ověř, že má tag `main`. Nastav image jako **public**, aby ho Kubernetes mohl stáhnout bez přihlašovacího secretu. Pokud ho chceš nechat private, nastav v Rancheru `imagePullSecret` s oprávněním číst GHCR.
+3. V `k8s/rancher.yaml` je aplikační image nastavena na `ghcr.io/pidizman/redis-app:main`. Změň heslo v `tictactoe-redis` secretu. Ingress je nastaven na `tictactoe.kube.sspu-opava.cz`; ověř, že DNS této domény směřuje na ingress controller clusteru, a nakonfiguruj TLS certifikát. YAML obsahuje přihlašovací údaj, před nasazením ho bezpečně ulož.
 4. V Rancheru otevři cílový cluster/namespace a naimportuj upravený YAML, případně použij `kubectl apply -f k8s/rancher.yaml`.
 5. Připoj ingress controller a TLS certifikát podle prostředí. Manifest používá třídu ingressu `nginx`; pokud cluster používá jinou, uprav `ingressClassName` nebo ho odeber.
 
