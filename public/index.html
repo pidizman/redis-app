@@ -3,63 +3,86 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101a2b">
-  <meta name="description" content="Zahrajte si piškvorky online s kamarádem. Hra běží na Redis a Kubernetes.">
-  <title>Piškvorky online</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#10151e">
+  <meta name="description" content="Živá ukázka sdíleného Redis stavu a více podů v Kubernetes.">
+  <title>Redis Pod Lab</title>
   <link rel="stylesheet" href="/styles.css">
-  <script src="/socket.io/socket.io.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <main class="shell">
+  <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="Piškvorky domů"><span class="brand-mark">XO</span><span>MINI<span class="brand-light">ARENA</span></span></a>
-      <div class="live-indicator"><span class="live-dot"></span><span id="connection-label">Připojuji…</span></div>
+      <a class="brand" href="/" aria-label="Redis Pod Lab">
+        <span class="brand-icon"><span></span><span></span><span></span></span>
+        <span>REDIS<span class="brand-soft">POD LAB</span></span>
+      </a>
+      <div class="top-status"><span class="status-dot" id="redis-dot"></span><span id="redis-status">Připojuji Redis…</span></div>
     </header>
 
-    <section class="hero">
-      <div class="eyebrow"><span class="eyebrow-line"></span>RYCHLÁ HRA PRO DVA</div>
-      <h1>Souboj <span>mozků.</span></h1>
-      <p class="hero-copy">Klasické piškvorky. Jeden odkaz, dva hráči, žádné výmluvy.</p>
-    </section>
+    <main>
+      <section class="intro">
+        <div class="eyebrow"><span></span>ŽIVÁ UKÁZKA · KUBERNETES + REDIS</div>
+        <h1>Jeden stav.<br><em>Více podů.</em></h1>
+        <p>Každý pod je samostatná instance aplikace. Redis jim všem drží společné počítadlo a historii událostí.</p>
+      </section>
 
-    <section class="lobby card" id="lobby">
-      <div class="lobby-intro">
-        <div class="section-icon">✳</div>
-        <div><h2>Vstup do hry</h2><p>Vytvoř novou místnost, nebo se připoj ke kamarádovi.</p></div>
-      </div>
-      <label class="field-label" for="player-name">Tvoje přezdívka</label>
-      <input id="player-name" class="text-input" maxlength="20" autocomplete="nickname" placeholder="Např. Křížek král" value="">
-      <div class="lobby-actions">
-        <button id="create-button" class="button button-primary" type="button"><span>＋</span> Vytvořit novou hru</button>
-        <div class="join-row">
-          <input id="room-code" class="text-input code-input" maxlength="6" autocomplete="off" placeholder="KÓD MÍSTNOSTI" aria-label="Kód místnosti">
-          <button id="join-button" class="button button-secondary" type="button">Připojit se <span>→</span></button>
-        </div>
-      </div>
-      <p class="notice" id="lobby-notice" role="status" aria-live="polite"></p>
-      <div class="lobby-foot"><span>●</span> Tahy se synchronizují živě přes Redis</div>
-    </section>
+      <section class="overview-grid" aria-label="Přehled aplikace">
+        <article class="panel counter-panel">
+          <div class="panel-heading">
+            <div><div class="eyebrow-small">SDÍLENÝ STAV V REDISU</div><h2>Globální počítadlo</h2></div>
+            <span class="redis-chip"><span class="status-dot"></span>REDIS KEY</span>
+          </div>
+          <div class="counter-value" id="counter-value">—</div>
+          <div class="counter-actions">
+            <button class="button button-quiet" id="decrement-button" type="button" aria-label="Odečíst jedna">−1</button>
+            <button class="button button-primary" id="increment-button" type="button"><span>＋</span> Přičíst jedna</button>
+            <button class="button button-quiet reset-button" id="reset-button" type="button">Reset</button>
+          </div>
+          <div class="atomic-note"><span>↯</span> Změny jsou atomické — souběžné požadavky si nepřepíšou hodnotu.</div>
+        </article>
 
-    <section class="game card hidden" id="game" aria-live="polite">
-      <div class="game-topline">
-        <div><div class="field-label">MÍSTNOST</div><div class="room-code-wrap"><span id="active-code">------</span><button class="copy-button" id="copy-button" type="button" title="Zkopírovat kód" aria-label="Zkopírovat kód">▢</button></div></div>
-        <button id="leave-button" class="text-button" type="button">Opustit hru <span>↗</span></button>
-      </div>
-      <div class="status-panel" id="status-panel">
-        <div class="turn-symbol" id="turn-symbol">…</div>
-        <div><div class="status-title" id="status-title">Čeká se na hráče</div><div class="status-subtitle" id="status-subtitle">Pošli kód místnosti svému soupeři.</div></div>
-        <div class="player-pills" id="player-pills"></div>
-      </div>
-      <div class="board" id="board" role="grid" aria-label="Hrací deska piškvorek"></div>
-      <div class="game-footer"><span><b class="mark-x">X</b> začíná</span><span>3 v řadě vyhrává</span><span><b class="mark-o">O</b> hraje druhý</span></div>
-    </section>
+        <article class="panel pod-panel">
+          <div class="panel-heading">
+            <div><div class="eyebrow-small">KUBERNETES DEPLOYMENT</div><h2>Aktivní pody</h2></div>
+            <span class="count-chip" id="pod-count">0</span>
+          </div>
+          <p class="panel-copy">Instance se samy hlásí do Redisu. Každý požadavek může obsloužit jiný pod.</p>
+          <div class="pod-list" id="pod-list"><div class="empty-state">Čekám na pody…</div></div>
+          <div class="served-by">Tento požadavek obsloužil <code id="served-by">—</code></div>
+          <button class="button button-outline probe-button" id="probe-button" type="button">Otestovat rozložení požadavků <span>↗</span></button>
+          <div class="probe-result" id="probe-result" aria-live="polite"></div>
+        </article>
+      </section>
 
-    <footer class="page-footer"><span>VYROBENÉ PRO DOBRÉ SOUPEŘE</span><span class="footer-dot">✳</span><span>POHÁNÍ REDIS</span></footer>
-  </main>
+      <section class="lower-grid">
+        <article class="panel activity-panel">
+          <div class="panel-heading">
+            <div><div class="eyebrow-small">REDIS STREAM · MAX 200 ZÁZNAMŮ</div><h2>Společná aktivita</h2></div>
+            <span class="live-label"><span class="status-dot"></span>LIVE</span>
+          </div>
+          <p class="panel-copy">Událost zapsaná kterýmkoliv podem se objeví všem návštěvníkům.</p>
+          <form id="note-form" class="note-form">
+            <input id="note-input" type="text" maxlength="100" placeholder="Napiš poznámku do sdíleného streamu…" autocomplete="off" aria-label="Poznámka do Redis streamu">
+            <button class="button button-primary note-submit" type="submit" aria-label="Zapsat poznámku">Přidat <span>→</span></button>
+          </form>
+          <div class="event-list" id="event-list"><div class="empty-state">Zatím tu nejsou žádné události.</div></div>
+        </article>
+
+        <aside class="panel concepts-panel">
+          <div class="eyebrow-small">CO SE TU DĚJE</div>
+          <h2>Podívej se pod povrch.</h2>
+          <div class="concept-list">
+            <div class="concept"><span class="concept-number">01</span><div><strong>Atomické operace</strong><p>Redis <code>INCRBY</code> upraví počítadlo bezpečně i při souběhu.</p></div></div>
+            <div class="concept"><span class="concept-number">02</span><div><strong>Sdílený Redis Stream</strong><p>Aktivita se ukládá centrálně, nezávisle na tom, který pod ji vytvořil.</p></div></div>
+            <div class="concept"><span class="concept-number">03</span><div><strong>Více replik aplikace</strong><p>Pody posílají heartbeat do Redisu a sdílejí stejný stav.</p></div></div>
+          </div>
+          <div class="served-card"><span class="served-icon">⌁</span><div><strong>Poslední odpověď</strong><small>HTTP hlavička <code>X-App-Pod</code></small></div><code class="served-name" id="served-by-footer">—</code></div>
+        </aside>
+      </section>
+    </main>
+
+    <footer class="footer"><span>REDIS POD LAB</span><span class="footer-center">Společný stav · oddělené instance</span><span id="last-updated">Čekám na data</span></footer>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

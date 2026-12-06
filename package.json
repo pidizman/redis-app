@@ -1,8 +1,8 @@
 {
-  "name": "redis-tictactoe",
+  "name": "redis-pod-lab",
   "version": "1.0.0",
   "private": true,
-  "description": "Multiplayer piškvorky s Redisem a Kubernetes deploymentem",
+  "description": "Ukázka atomického Redis stavu sdíleného mezi Kubernetes pody",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -12,9 +12,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@socket.io/redis-adapter": "^8.3.0",
     "express": "^5.1.0",
-    "redis": "^4.7.0",
-    "socket.io": "^4.8.1"
+    "redis": "^4.7.0"
   }
 }

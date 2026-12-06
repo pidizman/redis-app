@@ -1,14 +1,4 @@
 apiVersion: v1
-kind: Secret
-metadata:
-  name: tictactoe-redis
-  labels:
-    app.kubernetes.io/name: redis-tictactoe
-type: Opaque
-stringData:
-  password: "test"
----
-apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: redis-data
@@ -107,7 +97,7 @@ metadata:
     app.kubernetes.io/name: redis-tictactoe
     app.kubernetes.io/component: app
 spec:
-  replicas: 2
+  replicas: 3
   selector:
     matchLabels:
       app.kubernetes.io/name: redis-tictactoe
@@ -125,6 +115,10 @@ spec:
           env:
             - name: PORT
               value: "3000"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
             - name: REDIS_HOST
               value: redis
             - name: REDIS_PORT
@@ -185,11 +179,8 @@ metadata:
   labels:
     app.kubernetes.io/name: redis-tictactoe
   annotations:
-    nginx.ingress.kubernetes.io/affinity: "cookie"
-    nginx.ingress.kubernetes.io/affinity-mode: "persistent"
-    nginx.ingress.kubernetes.io/session-cookie-name: "tictactoe-route"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
 spec:
   ingressClassName: nginx
   rules:
@@ -203,4 +194,3 @@ spec:
                 name: tictactoe
                 port:
                   name: http
-  # TLS can be added here after creating a certificate/secret in Rancher.

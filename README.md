@@ -1,8 +1,18 @@
-# Mini Arena — online piškvorky
+# Redis Pod Lab
 
-Jednoduchá hra pro dva hráče. Hra komunikuje přes WebSockety, stav místností ukládá do Redisu a lze ji spustit jako více aplikačních replik v Kubernetes/Rancher.
+Malá demonstrační aplikace pro Redis a více aplikačních podů v Kubernetes. Hlavní stránka ukazuje živé počítadlo, Redis Stream, aktivní pody a rozložení HTTP požadavků.
 
-## Spuštění lokálně
+## Co demo ukazuje
+
+- **Sdílený stav mezi replikami:** všechny pody čtou a mění stejný Redis klíč.
+- **Atomické zápisy:** Lua skript provede změnu počítadla a zápis události do Streamu jako jednu operaci.
+- **Redis Stream:** počítadlo i poznámky všech návštěvníků se zobrazují v jednom společném feedu.
+- **Více podů:** každá replika posílá heartbeat do Redisu. Tlačítko „Otestovat rozložení požadavků“ odešle sérii požadavků a ukáže, které pody je obsloužily.
+- **Provozní stav:** aplikace zobrazuje stav Redisu, aktivní repliky a pod, který odpověděl na poslední API požadavek.
+
+V Redis Streamu se drží posledních přibližně 200 událostí. Počítadlo a feed jsou společné pro všechny repliky.
+
+## Lokální spuštění
 
 Požadavky: Docker a Docker Compose.
 
@@ -10,36 +20,36 @@ Požadavky: Docker a Docker Compose.
 docker compose up --build
 ```
 
-Otevři <http://localhost:3000> ve dvou oknech nebo na dvou zařízeních. Jeden hráč vytvoří místnost a druhý se připojí pomocí šestimístného kódu.
+Otevři <http://localhost:3000>. Lokální Compose spustí jednu aplikační instanci; více replik je nastavených v Kubernetes manifestu.
 
-Bez Dockeru lze použít lokální Redis:
+Bez Dockeru lze spustit aplikaci proti lokálnímu Redisu:
 
 ```bash
 npm install
 REDIS_HOST=127.0.0.1 npm start
 ```
 
+## GitHub image
+
+Workflow `.github/workflows/publish-image.yml` při pushi do větve `main` sestaví image a publikuje ji do `ghcr.io/pidizman/redis-app:main`. GHCR balíček musí být veřejný, nebo musí mít cluster nakonfigurovaný `imagePullSecret`.
+
 ## Nasazení v Kubernetes / Rancheru
 
-1. Nahraj projekt do GitHub repozitáře a pushni větev `main` (nebo tag začínající `v`). Workflow `.github/workflows/publish-image.yml` image automaticky sestaví a publikuje do GitHub Container Registry (GHCR). V nastavení repozitáře musí mít GitHub Actions povolené oprávnění zapisovat balíčky; workflow používá automatický `GITHUB_TOKEN`.
-2. Po úspěšném běhu workflow najdeš balíček v GitHubu pod **Packages**; ověř, že má tag `main`. Nastav image jako **public**, aby ho Kubernetes mohl stáhnout bez přihlašovacího secretu. Pokud ho chceš nechat private, nastav v Rancheru `imagePullSecret` s oprávněním číst GHCR.
-3. V `k8s/rancher.yaml` je aplikační image nastavena na `ghcr.io/pidizman/redis-app:main`. Změň heslo v `tictactoe-redis` secretu. Ingress je nastaven na `tictactoe.kube.sspu-opava.cz`; ověř, že DNS této domény směřuje na ingress controller clusteru, a nakonfiguruj TLS certifikát. YAML obsahuje přihlašovací údaj, před nasazením ho bezpečně ulož.
-4. V Rancheru otevři cílový cluster/namespace a naimportuj upravený YAML, případně použij `kubectl apply -f k8s/rancher.yaml`.
-5. Připoj ingress controller a TLS certifikát podle prostředí. Manifest používá třídu ingressu `nginx`; pokud cluster používá jinou, uprav `ingressClassName` nebo ho odeber.
+1. V cílovém namespace musí existovat Secret `tictactoe-redis` s klíčem `password`. Pro nynější instalaci ponech existující Secret. Při čisté instalaci ho vytvoř v Rancheru zvlášť; skutečné heslo nevkládej do veřejného GitHub repozitáře. Redis i aplikace používají tento stejný Secret.
+2. Ověř v GitHub Actions, že poslední workflow doběhl úspěšně a GHCR obsahuje veřejný tag `main`.
+3. V Rancheru vyber cluster a namespace, otevři **Import YAML**, vlož obsah `k8s/rancher.yaml` z repozitáře a aplikuj ho. Manifest ponechává stávající Redis Secret beze změny.
+4. Počkej na `redis` 1/1 a aplikaci 3/3 repliky. PVC `redis-data` musí být `Bound`.
+5. Otevři <https://tictactoe.kube.sspu-opava.cz>. Pokud DNS nebo TLS v clusteru nejsou připravené, uprav Ingress podle školní infrastruktury.
 
-Manifest vytvoří:
+Manifest záměrně ponechává Kubernetes prostředky pojmenované `tictactoe` a `redis`, aby se při opětovném importu aktualizoval existující deployment místo vytvoření druhé aplikace. Aplikační deployment používá tři repliky. Redis je ukázkově jedna replika s AOF a PVC, nikoliv vysoce dostupná produkční konfigurace.
 
-- dvě repliky aplikace, readiness/liveness sondy a interní Service;
-- Redis 7 s AOF persistence, heslem a 2 GiB PVC;
-- ingress na doméně `tictactoe.example.com`.
+Po nasazení můžeš ověřit sdílený stav otevřením stránky ve více oknech, změnou počítadla a přidáním poznámky. Potom spusť test rozložení požadavků; aktivní pody se mají ukázat v seznamu a u výsledků testu.
 
-Při nasazení aplikace přes více replik se používá Redis adapter pro Socket.IO a cookie affinity na Ingressu, aby polling požadavky zůstaly na stejné replice; klient může přejít na WebSocket, pokud ho Ingress podporuje. Stav tahů se mění atomicky Redis Lua skriptem. Redis v tomto ukázkovém nasazení je jedna replika (bez vysoké dostupnosti). Pro produkční provoz zvaž spravovaný Redis/Redis Sentinel či Redis Cluster, zálohování PVC, TLS, limity a monitoring. Změny Kubernetes secretu se aplikují odděleně; při rotaci hesla je nutné bezpečně restartovat Redis i aplikaci.
+## API
 
-## Struktura
-
-- `server.js` — Express, Socket.IO, Redis adapter a atomické herní operace
-- `public/` — české herní rozhraní
-- `Dockerfile` a `docker-compose.yml` — lokální běh
-- `k8s/rancher.yaml` — Kubernetes manifest pro Rancher
-
-Místnosti se automaticky odstraní z Redisu po 12 hodinách nečinnosti.
+- `GET /api/state` — počítadlo, stream událostí, aktivní pody
+- `GET /api/pod` — identita obsluhujícího podu
+- `POST /api/counter` — atomický přírůstek/úbytek (`{"delta":1}` nebo `{"delta":-1}`)
+- `POST /api/reset` — vynulování počítadla a záznam do streamu
+- `POST /api/notes` — vložení textové události do streamu
+- `GET /healthz`, `GET /readyz` — Kubernetes sondy
