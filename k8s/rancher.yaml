@@ -121,7 +121,7 @@ spec:
       containers:
         - name: app
           image: ghcr.io/pidizman/redis-app:main
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Always
           env:
             - name: PORT
               value: "3000"
