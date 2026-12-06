@@ -8,10 +8,10 @@
   const connectionLabel = $('#connection-label');
   const socket = io({ transports: ['websocket'] });
 
-  let playerId = localStorage.getItem('arena-player-id');
+  let playerId = sessionStorage.getItem('arena-player-id');
   if (!playerId) {
     playerId = crypto.randomUUID();
-    localStorage.setItem('arena-player-id', playerId);
+    sessionStorage.setItem('arena-player-id', playerId);
   }
   nameInput.value = localStorage.getItem('arena-player-name') || '';
 
@@ -54,7 +54,7 @@
 
   function enterGame(state) {
     activeState = state;
-    localStorage.setItem('arena-room-code', state.code);
+    sessionStorage.setItem('arena-room-code', state.code);
     lobby.classList.add('hidden');
     game.classList.remove('hidden');
     $('#active-code').textContent = state.code;
@@ -168,7 +168,7 @@
   });
 
   $('#leave-button').addEventListener('click', () => {
-    localStorage.removeItem('arena-room-code');
+    sessionStorage.removeItem('arena-room-code');
     activeState = null;
     game.classList.add('hidden');
     lobby.classList.remove('hidden');
@@ -184,7 +184,7 @@
       socket.emit('room:join', { code: savedCode, name, playerId }, (result) => {
         if (result?.ok) enterGame(result.state);
         else {
-          localStorage.removeItem('arena-room-code');
+          sessionStorage.removeItem('arena-room-code');
           if (activeState) {
             activeState = null;
             game.classList.add('hidden');
