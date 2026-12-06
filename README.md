@@ -33,7 +33,7 @@ Manifest vytvoří:
 - Redis 7 s AOF persistence, heslem a 2 GiB PVC;
 - ingress na doméně `tictactoe.example.com`.
 
-Při nasazení aplikace přes více replik je použit pouze WebSocket transport a Redis adapter pro Socket.IO; stav tahů se mění atomicky Redis Lua skriptem. Redis v tomto ukázkovém nasazení je jedna replika (bez vysoké dostupnosti). Pro produkční provoz zvaž spravovaný Redis/Redis Sentinel či Redis Cluster, zálohování PVC, TLS, limity a monitoring. Změny Kubernetes secretu se aplikují odděleně; při rotaci hesla je nutné bezpečně restartovat Redis i aplikaci.
+Při nasazení aplikace přes více replik se používá Redis adapter pro Socket.IO a cookie affinity na Ingressu, aby polling požadavky zůstaly na stejné replice; klient může přejít na WebSocket, pokud ho Ingress podporuje. Stav tahů se mění atomicky Redis Lua skriptem. Redis v tomto ukázkovém nasazení je jedna replika (bez vysoké dostupnosti). Pro produkční provoz zvaž spravovaný Redis/Redis Sentinel či Redis Cluster, zálohování PVC, TLS, limity a monitoring. Změny Kubernetes secretu se aplikují odděleně; při rotaci hesla je nutné bezpečně restartovat Redis i aplikaci.
 
 ## Struktura
 

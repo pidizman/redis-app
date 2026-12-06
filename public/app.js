@@ -6,7 +6,7 @@
   const game = $('#game');
   const notice = $('#lobby-notice');
   const connectionLabel = $('#connection-label');
-  const socket = io({ transports: ['websocket'] });
+  const socket = io({ transports: ['polling', 'websocket'] });
 
   let playerId = sessionStorage.getItem('arena-player-id');
   if (!playerId) {

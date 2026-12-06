@@ -111,8 +111,9 @@ async function main() {
   const app = express();
   const server = http.createServer(app);
   const io = new Server(server, {
-    // WebSocket-only avoids session affinity requirements between Kubernetes replicas.
-    transports: ['websocket'],
+    // Allow polling fallback if the ingress does not pass WebSocket upgrades.
+    // Kubernetes ingress affinity keeps polling requests on the same replica.
+    transports: ['polling', 'websocket'],
     cors: { origin: process.env.CORS_ORIGIN || true }
   });
   io.adapter(createAdapter(pubClient, subClient));
