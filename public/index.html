@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a2b">
+  <meta name="description" content="Zahrajte si piškvorky online s kamarádem. Hra běží na Redis a Kubernetes.">
+  <title>Piškvorky online</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/socket.io/socket.io.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Piškvorky domů"><span class="brand-mark">XO</span><span>MINI<span class="brand-light">ARENA</span></span></a>
+      <div class="live-indicator"><span class="live-dot"></span><span id="connection-label">Připojuji…</span></div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow"><span class="eyebrow-line"></span>RYCHLÁ HRA PRO DVA</div>
+      <h1>Souboj <span>mozků.</span></h1>
+      <p class="hero-copy">Klasické piškvorky. Jeden odkaz, dva hráči, žádné výmluvy.</p>
+    </section>
+
+    <section class="lobby card" id="lobby">
+      <div class="lobby-intro">
+        <div class="section-icon">✳</div>
+        <div><h2>Vstup do hry</h2><p>Vytvoř novou místnost, nebo se připoj ke kamarádovi.</p></div>
+      </div>
+      <label class="field-label" for="player-name">Tvoje přezdívka</label>
+      <input id="player-name" class="text-input" maxlength="20" autocomplete="nickname" placeholder="Např. Křížek král" value="">
+      <div class="lobby-actions">
+        <button id="create-button" class="button button-primary" type="button"><span>＋</span> Vytvořit novou hru</button>
+        <div class="join-row">
+          <input id="room-code" class="text-input code-input" maxlength="6" autocomplete="off" placeholder="KÓD MÍSTNOSTI" aria-label="Kód místnosti">
+          <button id="join-button" class="button button-secondary" type="button">Připojit se <span>→</span></button>
+        </div>
+      </div>
+      <p class="notice" id="lobby-notice" role="status" aria-live="polite"></p>
+      <div class="lobby-foot"><span>●</span> Tahy se synchronizují živě přes Redis</div>
+    </section>
+
+    <section class="game card hidden" id="game" aria-live="polite">
+      <div class="game-topline">
+        <div><div class="field-label">MÍSTNOST</div><div class="room-code-wrap"><span id="active-code">------</span><button class="copy-button" id="copy-button" type="button" title="Zkopírovat kód" aria-label="Zkopírovat kód">▢</button></div></div>
+        <button id="leave-button" class="text-button" type="button">Opustit hru <span>↗</span></button>
+      </div>
+      <div class="status-panel" id="status-panel">
+        <div class="turn-symbol" id="turn-symbol">…</div>
+        <div><div class="status-title" id="status-title">Čeká se na hráče</div><div class="status-subtitle" id="status-subtitle">Pošli kód místnosti svému soupeři.</div></div>
+        <div class="player-pills" id="player-pills"></div>
+      </div>
+      <div class="board" id="board" role="grid" aria-label="Hrací deska piškvorek"></div>
+      <div class="game-footer"><span><b class="mark-x">X</b> začíná</span><span>3 v řadě vyhrává</span><span><b class="mark-o">O</b> hraje druhý</span></div>
+    </section>
+
+    <footer class="page-footer"><span>VYROBENÉ PRO DOBRÉ SOUPEŘE</span><span class="footer-dot">✳</span><span>POHÁNÍ REDIS</span></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
